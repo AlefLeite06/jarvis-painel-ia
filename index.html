@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>J.A.R.V.I.S.</title>
+    <meta
+      name="claude:search"
+      content="Painel pessoal de assistente de IA no estilo HUD de ficção científica, com um núcleo 3D em forma de estrela com coroa de fogo, halo e planetas em órbita no centro, painéis de automações, tarefas, projetos e caixa, um modo discreto com visual claro de sistema de trabalho, e um mapa neural 3D ao vivo em que projetos e áreas são pontos de luz ligados como neurônios e constelações. A pessoa conversa por texto ou voz, ouve o briefing e aprova pendências. Visual escuro com ciano, linhas de monitor e telemetria nas bordas."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&family=JetBrains+Mono:wght@300;400&display=swap"
+    />
+    <link rel="stylesheet" href="css/estilo.css" />
+    <link rel="stylesheet" href="css/discreto.css" />
+  </head>
+  <body>
+    <script>
+      try {
+        if (localStorage.getItem('jarvis-furtivo') === '1') {
+          document.body.classList.add('stealth');
+          window.JVstealth = true;
+        }
+      } catch (e) {}
+    </script>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <canvas id="core3d" aria-hidden="true"></canvas>
+    <div class="corner c-tl"></div>
+    <div class="corner c-tr"></div>
+    <div class="corner c-bl"></div>
+    <div class="corner c-br"></div>
+    <div id="fx" aria-hidden="true"></div>
+
+    <div id="boot" role="dialog" aria-label="Inicialização do J.A.R.V.I.S.">
+      <div class="bx">
+        <div class="kick">Iniciando sistema</div>
+        <h2>J.A.R.V.I.S.</h2>
+        <div class="seg" id="boot-seg"></div>
+        <div id="boot-lines"></div>
+        <div class="hello" id="boot-hello"></div>
+        <div class="row">
+          <button class="pri" id="boot-go">Inicializar</button><button class="ghost" id="boot-skip">Pular</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark">J.A.R.V.I.S.</span><span class="brand-sub">Cérebro operacional</span>
+      </div>
+      <div class="clock"><b id="clock">--:--:--</b><span id="date">—</span></div>
+      <div class="chips">
+        <span class="status"><span class="dot"></span><span id="status-t">Em espera</span></span>
+        <span class="chip opt" id="chip-db" style="--c: var(--neu)"><i></i>Banco</span>
+        <span class="chip opt"><i style="--c: var(--interface)"></i><span id="sync">Sinc —</span></span>
+        <button class="chip" id="snd" aria-pressed="false">Som: off</button>
+        <button class="chip" id="voz" aria-pressed="false">Voz: off</button>
+      </div>
+    </header>
+
+    <main class="hud">
+      <aside class="col left">
+        <section class="pn" aria-labelledby="h-auto">
+          <div class="ph">
+            <h2 id="h-auto">Automações</h2>
+            <span class="mono" id="auto-sum">—</span>
+          </div>
+          <div id="auto-list"></div>
+          <div class="row"><button class="ghost" data-open="auto">Detalhes</button></div>
+        </section>
+        <section class="pn" aria-labelledby="h-tl">
+          <div class="ph">
+            <h2 id="h-tl">Linha do tempo · 24 h</h2>
+            <span class="mono">por projeto</span>
+          </div>
+          <div id="timeline"></div>
+          <div class="grp">Próximas execuções · 7 dias</div>
+          <div id="nextlist"></div>
+        </section>
+        <section class="pn" aria-labelledby="h-log">
+          <div class="ph">
+            <h2 id="h-log">Ações ao vivo</h2>
+            <span class="mono" id="log-n">0</span>
+          </div>
+          <div class="log" id="log" aria-live="polite"></div>
+          <div class="meter" title="Sinal"><i id="meter"></i></div>
+        </section>
+      </aside>
+
+      <section class="center">
+        <div class="corewrap" id="corewrap">
+          <canvas id="scene2d" aria-hidden="true"></canvas>
+          <div class="toolbadge" id="toolbadge" aria-live="polite">
+            <small>Acessando sistemas</small><b id="tool-name">—</b>
+          </div>
+          <div class="holo" id="holo" aria-label="Camadas do holograma"></div>
+          <div class="state" id="state">Em espera</div>
+          <div class="orbhint" id="orbhint">toque no núcleo</div>
+          <div class="orbmenu" id="orbmenu" role="menu" aria-label="Ações do J.A.R.V.I.S." hidden>
+            <svg class="om-ring" viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r="96" />
+              <circle cx="100" cy="100" r="88" /></svg
+            ><button role="menuitem" data-om="conferir">
+              <i>⟳</i><span>Conferir agora</span><small>testa tudo e corrige</small></button
+            ><button role="menuitem" data-om="ouvir"><i>▶</i><span>Ouvir briefing</span></button
+            ><button role="menuitem" data-om="brief"><i>☰</i><span>Briefing completo</span></button
+            ><button role="menuitem" data-om="hist">
+              <i>◷</i><span>Histórico</span><b class="om-badge" id="hist-n" hidden>0</b></button
+            ><button role="menuitem" data-om="falar"><i>◉</i><span>Falar</span></button
+            ><button role="menuitem" data-om="silencio"><i>🔇</i><span>Silencioso</span></button>
+          </div>
+        </div>
+        <div class="bline">
+          <h2 id="b-title">Bem-vindo.</h2>
+          <p id="b-text">Conectando ao cérebro…</p>
+          <div class="row">
+            <button class="ghost" id="b-ouvir">Ouvir briefing</button
+            ><button class="ghost" data-open="brief">Briefing completo</button>
+          </div>
+        </div>
+        <div class="transcript" id="msgs" aria-live="polite"></div>
+        <form class="cmd" id="c-form">
+          <button type="button" id="mic" aria-label="Falar (Espaço)" hidden>Mic</button>
+          <textarea
+            id="c-in"
+            rows="1"
+            placeholder="Diga ou digite um comando…"
+            aria-label="Comando para o J.A.R.V.I.S."
+          ></textarea>
+          <button class="pri" type="submit" id="c-send">Enviar</button>
+        </form>
+        <div>
+          <div class="suggest" id="suggest" role="button" tabindex="0"></div>
+          <div id="net"></div>
+          <nav class="layers" aria-label="Camadas">
+            <button class="mob" data-open="auto">Automações</button>
+            <button class="mob" data-open="timeline">Linha do tempo</button>
+            <button class="mob md" data-open="pend">Esperando<span class="badge" id="pend-n2">0</span></button>
+            <button class="mob md" data-open="tar">Tarefas</button>
+            <button class="mob md" data-open="proj">Projetos</button>
+            <button data-open="map">Mapa neural</button>
+            <button id="b-holo" aria-pressed="false" title="Desmontar o núcleo (H)">Holograma</button>
+            <button id="b-gestos" aria-pressed="false" title="Controlar com as mãos pela câmera (G)">Gestos</button>
+            <button id="stl-on" title="Visual discreto de trabalho (Ctrl+Alt+F)">Modo discreto</button>
+            <button data-open="mem">Memória</button>
+            <button data-open="caixa">Caixa</button>
+            <button data-open="cfg">Configurar</button>
+            <button data-open="placar">Placar</button>
+            <button data-open="diag">Diagnóstico</button>
+
+            <button class="mob" data-open="log">Ações</button>
+          </nav>
+        </div>
+      </section>
+
+      <aside class="col right">
+        <section class="pn" aria-labelledby="h-pend">
+          <div class="ph">
+            <h2 id="h-pend">Esperando você</h2>
+            <span class="badge" id="pend-n">0</span>
+          </div>
+          <div id="pend-list"></div>
+          <div class="row"><button class="ghost" data-open="pend">Ver tudo</button></div>
+        </section>
+        <section class="pn" aria-labelledby="h-tar">
+          <div class="ph">
+            <h2 id="h-tar">Tarefas</h2>
+            <span class="mono" id="tar-sum">—</span>
+          </div>
+          <div id="tar-list"></div>
+          <div class="row"><button class="ghost" data-open="tar">Ver tudo</button></div>
+        </section>
+        <section class="pn" aria-labelledby="h-proj">
+          <div class="ph">
+            <h2 id="h-proj">Projetos</h2>
+            <button class="ghost" data-open="map">Mapa</button>
+          </div>
+          <div id="proj-list"></div>
+        </section>
+        <section class="pn" aria-labelledby="h-cx">
+          <div class="ph">
+            <h2 id="h-cx">Caixa</h2>
+            <button class="ghost" data-open="caixa">Abrir</button>
+          </div>
+          <div id="cx-mini"></div>
+        </section>
+      </aside>
+    </main>
+
+    <aside class="sheet" id="sheet" aria-labelledby="s-title">
+      <div class="sh">
+        <h2 id="s-title">Painel</h2>
+        <button class="ghost" id="s-close">Fechar</button>
+      </div>
+      <div class="sb" id="s-body"></div>
+    </aside>
+
+    <div id="stl" aria-label="Painel">
+      <nav class="s-side" id="s-side" aria-label="Menu">
+        <div class="s-org"><i>P</i><b>Painel</b></div>
+        <button class="s-nv" data-sv="inicio" aria-current="page">Início</button>
+        <button class="s-nv" data-sv="pend">Pendências <small id="s-npend"></small></button>
+        <button class="s-nv" data-sv="tar">Tarefas <small id="s-ntar"></small></button>
+        <button class="s-nv" data-sv="proj">Projetos</button>
+        <button class="s-nv" data-sv="org">Organograma</button>
+        <button class="s-nv" data-sv="reg">Registro</button>
+      </nav>
+      <div class="s-main">
+        <header class="s-bar">
+          <button class="s-btn s-mb" id="s-mb" aria-label="Menu">Menu</button>
+          <h1 id="s-ttl">Início</h1>
+          <input class="s-srch" id="s-srch" placeholder="Buscar" aria-label="Buscar" />
+          <span class="s-st" title="Estado"><i id="s-dot"></i><span id="s-stt">Conectado</span></span>
+          <button class="s-btn" id="s-vis" title="Ctrl+Alt+F">Visualização</button>
+        </header>
+        <div class="s-body">
+          <main class="s-cnt" id="s-cnt" aria-live="polite"></main>
+          <aside class="s-chat" id="s-chat" aria-label="Conversa">
+            <h2>Conversa <span>só texto</span></h2>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="maplayer" role="dialog" aria-labelledby="m-title">
+      <div class="sh">
+        <h2 id="m-title">Mapa neural</h2>
+        <div>
+          <span class="meta">Arraste os nós · clique para editar</span>
+          <button class="ghost" id="m-close">Fechar</button>
+        </div>
+      </div>
+      <div id="stage">
+        <svg id="lines" aria-hidden="true"></svg>
+        <div id="nodes"></div>
+      </div>
+      <iframe id="netfr" title="Mapa neural"></iframe>
+    </div>
+
+    <script src="js/demo.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/gestos.js"></script>
+    <!--
+Partes desta página (anel em shader, partículas, efeitos de tela e texto que decodifica) foram adaptadas de
+https://github.com/adewaskar/jarvis, sob a licença MIT:
+
+MIT License — Copyright (c) 2026 Aditya Dewaskar
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script src="js/nucleo3d.js"></script>
+  </body>
+</html>
