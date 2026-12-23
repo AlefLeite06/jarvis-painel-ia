@@ -28,7 +28,9 @@ MAOS = """() => {
   r.tipos = ['punho', 'pinca', 'aberta'].map((t) => JVgestos.classificar(mao(0.5, t))).join();
   ler([mao(0.5, 'pinca')]); ler([mao(0.4, 'pinca')]); r.giros = nucleo.giros;
   ler([mao(0.45, 'pinca'), mao(0.55, 'pinca')]); ler([mao(0.25, 'pinca'), mao(0.75, 'pinca')]); r.abriu = nucleo.alvo > 0.8;
+  for (let i = 0; i < 12; i++) ler([mao(0.5, 'aberta')]); r.soltarNaoMexe = nucleo.alvo > 0.8 && nucleo.alvo < 1;
   for (let i = 0; i < 5; i++) ler([mao(0.5, 'punho')]); r.fechou = nucleo.alvo === 0;
+  for (let i = 0; i < 8; i++) ler([mao(0.5, 'aberta')]); r.maoAbre = nucleo.alvo === 1;
   return r;
 }"""
 
@@ -75,7 +77,7 @@ with sync_playwright() as pw:
 
     p = abrir(navegador, URL + "?demo")
     p.wait_for_function("window.JV3D?.ok", timeout=60000)
-    assert p.evaluate(MAOS) == {"tipos": "punho,pinca,aberta", "giros": 1, "abriu": True, "fechou": True}
+    assert p.evaluate(MAOS) == {"tipos": "punho,pinca,aberta", "giros": 1, "abriu": True, "soltarNaoMexe": True, "fechou": True, "maoAbre": True}
     p.click("#b-holo")
     p.wait_for_selector("#holo.on", timeout=30000)
     assert p.locator("#holo button").count() == 6, "o holograma deve mostrar seis camadas"

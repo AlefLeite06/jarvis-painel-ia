@@ -21,7 +21,7 @@ Conversa por voz · Mapa neural 3D · Seus projetos em uma tela · Sem instalar 
 Projetos espalhados em conversas, listas e abas viram bagunça. O J.A.R.V.I.S. junta tudo em uma tela: o que está andando, o que travou e o que **espera por você**.
 
 - **Holograma de verdade útil.** O núcleo se abre em camadas, e cada uma mostra um dado seu: tarefas, memória, saldo.
-- **Controle por gestos (experimental).** Pince o ar para girar, afaste as mãos para desmontar, feche o punho para remontar.
+- **Controle por gestos (experimental).** Um toque em **✋ Usar as mãos** e pronto: mão aberta abre o holograma, punho fecha, pinça gira.
 - **Conversa com memória.** Conte uma decisão e ele guarda, com data e motivo.
 - **Briefing do dia.** Uma frase com o que mais importa, para ler ou ouvir.
 - **Você aprova o que é vital.** Ele é instruído a pedir seu sim antes de gastar, publicar ou falar com alguém.
@@ -47,9 +47,10 @@ Projetos espalhados em conversas, listas e abas viram bagunça. O J.A.R.V.I.S. j
 | O que fazer | Mãos (webcam) | Mouse | Teclado |
 |---|---|---|---|
 | Girar o núcleo | Pinça com uma mão | Arrastar | |
-| Desmontar | Duas pinças, afastando | Rolagem | `H` |
-| Remontar | Punho fechado | Rolagem ao contrário | `H` |
-| Ligar os gestos | | Botão **Gestos** | `G` |
+| Abrir o holograma | Mão aberta | Botão **Holograma** ou rolagem | `H` |
+| Fechar o holograma | Punho fechado | Botão **Holograma** ou rolagem | `H` |
+| Abrir aos poucos | Duas pinças, afastando | Rolagem | |
+| Ligar os gestos | | Botão **✋ Usar as mãos** | `G` |
 | Falar | | Botão **Mic** | `Espaço` |
 
 Os gestos são experimentais: se falharem com a sua câmera, conte em uma issue. O reconhecimento das mãos roda no seu aparelho. **A imagem da câmera não é enviada nem guardada**, e a tela mostra só o contorno da mão.

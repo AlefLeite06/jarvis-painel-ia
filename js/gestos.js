@@ -2,9 +2,10 @@
  * Controle por gestos: a câmera vê as suas mãos e o núcleo obedece.
  * O reconhecimento roda inteiro no navegador (MediaPipe Hands). Nenhuma imagem é enviada nem guardada.
  *
+ *   mão aberta          → abre o holograma
+ *   punho fechado       → fecha o holograma
  *   pinça com uma mão   → segura e gira o núcleo
- *   pinça com as duas   → afastar desmonta, aproximar remonta
- *   punho fechado       → remonta tudo
+ *   pinça com as duas   → afastar abre aos poucos, aproximar fecha
  */
 (() => {
   const BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
@@ -31,6 +32,8 @@
     let antes = null;
     let duas = null;
     let punhos = 0;
+    let abertas = 0;
+    let veioDePinca = false; // soltar a pinça deixa a mão aberta, e isso não é um pedido para abrir
     return (maos) => {
       const lidas = maos.map((p) => ({
         tipo: classificar(p),
@@ -44,8 +47,9 @@
         if (!duas) duas = { d, abertura: nucleo.alvo };
         nucleo.desmontar(duas.abertura + (d - duas.d) * 2.4);
         antes = null;
-        punhos = 0;
-        return 'Afaste para desmontar';
+        punhos = abertas = 0;
+        veioDePinca = true;
+        return 'Afaste para abrir';
       }
       duas = null;
 
@@ -53,16 +57,22 @@
         const m = pincas[0];
         if (antes) nucleo.girar((m.x - antes.x) * 5, (m.y - antes.y) * 4);
         antes = m;
-        punhos = 0;
+        punhos = abertas = 0;
+        veioDePinca = true;
         return 'Girando';
       }
       antes = null;
 
       // Exige alguns quadros seguidos para não confundir com a mão passando.
-      punhos = lidas.some((m) => m.tipo === 'punho') ? punhos + 1 : 0;
+      const punho = lidas.some((m) => m.tipo === 'punho');
+      punhos = punho ? punhos + 1 : 0;
+      if (punho || !lidas.length) veioDePinca = false;
+      abertas = lidas.length && !punho && !veioDePinca ? abertas + 1 : 0;
       if (punhos === 5) nucleo.desmontar(0);
-      if (punhos >= 5) return 'Remontando';
-      return lidas.length ? 'Mão detectada' : 'Mostre a mão para a câmera';
+      if (punhos >= 5) return 'Fechado. Abra a mão';
+      if (abertas === 8) nucleo.desmontar(1);
+      if (!lidas.length) return 'Mostre a mão para a câmera';
+      return nucleo.alvo > 0.4 ? 'Pince e mexa para girar' : 'Abra bem a mão';
     };
   }
 
@@ -76,9 +86,13 @@
     el.innerHTML = `<div class="gh"><span>Câmera ligada</span><button type="button">Desligar</button></div>
       <canvas width="320" height="240" aria-hidden="true"></canvas>
       <div><p role="status"><b>Carregando…</b></p>
-      <p>Pinça: girar. Duas pinças: abrir. Punho: fechar. A imagem não sai do seu aparelho.</p></div>`;
+      <ul><li data-g="aberta"><b>✋</b>Abrir</li><li data-g="punho"><b>✊</b>Fechar</li><li data-g="pinca"><b>🤏</b>Girar</li></ul><p class="gx">A imagem não sai do seu aparelho.</p></div>`;
     el.querySelector('button').onclick = desligar;
-    document.body.append(el);
+    // No celular o painel entra logo abaixo do núcleo, na própria página, para não cobrir botão nenhum.
+    const nucleo = document.getElementById('corewrap');
+    if (matchMedia('(max-width: 760px)').matches) nucleo.after(el);
+    else document.body.append(el);
+    nucleo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     return el;
   }
 
@@ -123,23 +137,33 @@
     const aviso = painel.querySelector('[role=status] b');
     const eu = (sessao = { painel, ativo: true });
     botao.setAttribute('aria-pressed', 'true');
+    nucleo?.desmontar(1); // um toque só: já mostra o holograma enquanto a câmera carrega
     try {
       if (!nucleo) throw Object.assign(new Error('sem 3D'), { name: 'Sem3D' });
       if (!navigator.mediaDevices?.getUserMedia)
         throw Object.assign(new Error('sem câmera'), { name: 'NotFoundError' });
+      const biblioteca = carregar(BASE + 'hands.js'); // baixa enquanto a pessoa libera a câmera
+      biblioteca.catch(() => {});
       eu.fluxo = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } });
       if (!eu.ativo) return encerrar(eu);
       const video = document.createElement('video');
       Object.assign(video, { muted: true, playsInline: true, srcObject: eu.fluxo });
       await video.play();
-      await carregar(BASE + 'hands.js');
+      await biblioteca;
       const hands = (eu.hands = new window.Hands({ locateFile: (f) => BASE + f }));
       hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
       const interpretar = criarInterprete(nucleo);
       const tela = painel.querySelector('canvas');
+      const guia = painel.querySelectorAll('[data-g]');
       hands.onResults(({ multiHandLandmarks: maos = [] }) => {
         if (!eu.ativo) return;
         desenhar(tela, maos);
+        const vistos = maos.map(classificar);
+        for (const li of guia) {
+          const agora = vistos.includes(li.dataset.g);
+          li.classList.toggle('agora', agora);
+          if (agora) li.classList.add('feito');
+        }
         const texto = interpretar(maos);
         if (aviso.textContent !== texto) aviso.textContent = texto;
       });
@@ -175,6 +199,7 @@
     encerrar(sessao);
     sessao.painel.remove();
     sessao = null;
+    window.JV3D?.holo?.desmontar(0);
     botao.setAttribute('aria-pressed', 'false');
   }
 
