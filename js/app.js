@@ -732,7 +732,7 @@ float k=9.0/(9.0-p.z);vec2 px=uC+vec2(p.x,-p.y)*uS*k;gl_Position=vec4(px.x/uRes.
       setTimeout(() => b.remove(), 600);
     };
     const run = (withSound) => {
-      if (started) {
+      if (started || done) {
         end();
         return;
       }

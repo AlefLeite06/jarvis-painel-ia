@@ -69,6 +69,18 @@ def sse(*deltas):
     return "".join(f"data: {linha}\n\n" for linha in linhas) + "data: [DONE]\n\n"
 
 
+def testar_abertura(navegador):
+    """Pular a abertura antes de ela começar não pode dar erro."""
+    p = abrir(navegador, URL)
+    p.add_init_script(
+        "addEventListener('DOMContentLoaded', () => { const s = document.getElementById('boot-skip');"
+        " s && (s.click(), document.getElementById('boot').remove()) })"
+    )
+    p.reload()
+    p.wait_for_timeout(2500)
+    p.context.close()
+
+
 def testar_ia(navegador):
     """Imita os serviços de IA para conferir conversa, ferramentas, erros, entrada e cópia de segurança."""
     p = abrir(navegador, URL)
@@ -203,6 +215,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#holo.on", timeout=30000)
     assert p.locator("#holo button").count() == 6, "o holograma deve mostrar seis camadas"
 
+    testar_abertura(navegador)
     testar_ia(navegador)
     assert not erros, erros
     navegador.close()
