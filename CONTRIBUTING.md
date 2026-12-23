@@ -12,7 +12,8 @@ Ideias, correções e traduções são bem-vindas.
 - Traduzir a interface para inglês ou espanhol.
 - Criar um tema de cor novo em `const TEMAS`.
 - Inventar um gesto novo em `js/gestos.js`.
-- Exportar e importar os dados do modo local.
+- Testar outros modelos grátis e contar quais respondem melhor.
+- Adicionar um serviço de IA em `CEREBROS`, em `js/ia.js`.
 - Melhorar a navegação por teclado no mapa neural.
 
 Não envie dados pessoais, senhas nem chaves em issues, imagens ou código.

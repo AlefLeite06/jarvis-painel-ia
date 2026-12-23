@@ -2,17 +2,17 @@
 
 # J.A.R.V.I.S.
 
-**Seu próprio painel de comando com IA, em português, rodando dentro do Claude.**
+**Seu próprio painel de comando com IA, em português, grátis e no navegador.**
 
 ![O núcleo do J.A.R.V.I.S. se desmonta em camadas, gira e se remonta](imagens/jarvis.gif)
 
 **Desmonte o holograma com as mãos, no ar, pela webcam.**
 
-Conversa por voz · Mapa neural 3D · Seus projetos em uma tela · Sem instalar nada
+Conversa por voz · Mapa neural 3D · Seus projetos em uma tela · Sem instalar nada · Sem plano pago
 
 ### [▶ Teste agora, sem baixar](https://alefleite06.github.io/jarvis-painel-ia/?demo)
 
-[Baixar](#teste-em-1-minuto) · [Instalar no Claude](#instale-no-seu-claude) · [Contribuir](CONTRIBUTING.md)
+[Ligar a IA grátis](#ligue-a-ia-de-graça) · [Baixar](#teste-em-1-minuto) · [Usar no Claude](#use-dentro-do-claude-opcional) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
@@ -20,6 +20,7 @@ Conversa por voz · Mapa neural 3D · Seus projetos em uma tela · Sem instalar 
 
 Projetos espalhados em conversas, listas e abas viram bagunça. O J.A.R.V.I.S. junta tudo em uma tela: o que está andando, o que travou e o que **espera por você**.
 
+- **Você escolhe a IA.** Gemini, Groq, OpenRouter, uma IA rodando no seu computador ou o Claude.
 - **Holograma de verdade útil.** O núcleo se abre em camadas, e cada uma mostra um dado seu: tarefas, memória, saldo.
 - **Controle por gestos (experimental).** Um toque em **✋ Usar as mãos** e pronto: mão aberta abre o holograma, punho fecha, pinça gira.
 - **Conversa com memória.** Conte uma decisão e ele guarda, com data e motivo.
@@ -65,11 +66,29 @@ Os gestos são experimentais: se falharem com a sua câmera, conte em uma issue.
 2. Abra `index.html` no Chrome ou no Edge.
 3. Clique em **Ver com dados de exemplo**, ou cadastre seus projetos.
 
-Precisa de internet para carregar o 3D e as fontes. Nesse modo, os dados ficam só no seu navegador, e a **conversa com a IA fica desligada**.
+Precisa de internet para carregar o 3D e as fontes. Seus dados ficam só no seu navegador: em **Configurar** dá para baixar uma cópia e restaurar em outro aparelho.
 
-## Instale no seu Claude
+## Ligue a IA, de graça
 
-É aqui que ele ganha voz e cérebro. Você precisa de uma conta no [Claude](https://claude.ai) que possa publicar artefatos. A conversa usa o limite do seu próprio plano.
+O painel funciona sem IA. Para conversar com ele, clique em **🧠 Ligar a IA grátis** e escolha:
+
+| Opção | O que precisa | Bom para |
+|---|---|---|
+| **OpenRouter** | Entrar com uma conta grátis, sem copiar chave | Começar rápido |
+| **Google Gemini** | Criar uma chave em [aistudio.google.com](https://aistudio.google.com/apikey) | Quem já tem conta Google |
+| **Groq** | Criar uma chave em [console.groq.com](https://console.groq.com/keys) | Respostas rápidas |
+| **Ollama** | Instalar no computador (8 GB de memória ou mais) | Privacidade: a conversa não sai da máquina |
+| **Outra** | Endereço e chave de um serviço compatível com a API da OpenAI | Quem já usa um |
+
+![Painel Ligar a IA, com as opções grátis](imagens/ligar-ia.jpg)
+
+- Os planos grátis têm limite de uso, definido por cada serviço. Se acabar, espere ou troque de IA.
+- O Ollama depende da sua máquina: sem placa de vídeo ele pode ficar bem lento, e modelos pequenos erram mais.
+- O Ollama não funciona com o arquivo aberto por dois cliques. Use o [site](https://alefleite06.github.io/jarvis-painel-ia/) ou rode `python3 -m http.server` na pasta e abra `http://localhost:8000`.
+
+## Use dentro do Claude (opcional)
+
+Quem tem conta no [Claude](https://claude.ai) e pode publicar artefatos ganha extras: voz mais natural, dados salvos na conta, rotina diária automática e leitura do Drive, Notion e Gmail. A conversa usa o limite do seu próprio plano.
 
 1. Baixe o ZIP e extraia.
 2. Em uma conversa nova, anexe o ZIP.
@@ -93,9 +112,12 @@ Depois me diga se deu tudo certo.
 ## Seus dados
 
 - Este repositório não tem servidor, cadastro nem rastreamento.
-- No modo local, tudo fica no seu navegador. No Claude, fica no banco do seu artefato.
+- Fora do Claude, projetos e memória ficam no seu navegador. No Claude, ficam no banco do seu artefato.
+- Ao conversar, a sua mensagem e um resumo dos projetos vão para a IA que você escolheu. Alguns planos grátis usam as mensagens para melhorar o serviço: não mande nada confidencial. Com o Ollama, nada disso sai do computador.
+- A chave da IA fica só no seu navegador, não entra na cópia de segurança e só é enviada ao próprio serviço. Em computador compartilhado, desmarque **Lembrar neste aparelho**.
+- O botão **Mic** usa o reconhecimento de voz do navegador, que pode enviar o áudio ao fabricante dele.
 - A página carrega Three.js, GSAP, MediaPipe Hands (só com os gestos ligados) e fontes de serviços públicos (jsDelivr, cdnjs e Google Fonts).
-- Mantenha o artefato **privado** e nunca guarde senhas nele.
+- Nunca guarde senhas no painel. No Claude, mantenha o artefato **privado**.
 
 ## Deixe com a sua cara
 
@@ -110,6 +132,7 @@ HTML, CSS e JavaScript puros, sem build e sem dependências para instalar.
 | Arquivo | O que faz |
 |---|---|
 | `js/app.js` | Painéis, conversa, ferramentas da IA e banco |
+| `js/ia.js` | Ligação com OpenRouter, Gemini, Groq, Ollama e compatíveis |
 | `js/nucleo3d.js` | Núcleo em Three.js com shaders próprios e o holograma |
 | `js/gestos.js` | Leitura das mãos e tradução em comandos |
 | `rede.html` | Mapa neural 3D |
@@ -125,7 +148,13 @@ Projeto de fã, sem vínculo com a Marvel, a Disney ou a Anthropic. Código sob 
 
 ## English
 
-A Portuguese-language, sci-fi style AI command center that runs as a private Claude artifact: chat and voice, webcam hand-gesture control of a 3D hologram, project memory, approvals, automations timeline and a 3D neural map. Open `index.html` to try it with sample data.
+A free, sci-fi style AI command center that runs in your browser: chat and voice, webcam hand-gesture control of a 3D hologram, project memory, approvals, automations timeline and a 3D neural map.
+
+- **[Try the live demo](https://alefleite06.github.io/jarvis-painel-ia/?demo)**, no install and no build step.
+- **Bring any AI:** OpenRouter (sign in), a free Gemini or Groq key, a local model with Ollama, any OpenAI-compatible API, or Claude.
+- **Your data stays in your browser.** Chat messages go only to the AI you pick.
+
+The interface is in Portuguese for now. Translations are welcome.
 
 ---
 

@@ -673,6 +673,8 @@
       if (window.JVmapOpen || window.JVstealth) return;
       /* enquanto ele fala, se "aliviar a animação" estiver ligado no Diagnóstico, desenha a ~24 fps para a voz não travar */
       if (C.speaking && C.freeze && ts - lastR < 40) return;
+    /* a IA local usa o mesmo processador: enquanto ela pensa, a animação cai para ~8 fps */
+    if (window.JVpoupar && ts - lastR < 120) return;
       lastR = ts;
       if (!booted) {
         clock.getDelta();

@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>J.A.R.V.I.S.</title>
+    <meta name="description" content="Painel de comando com IA, grátis no navegador: holograma controlado com as mãos, voz e memória." />
+    <meta property="og:title" content="J.A.R.V.I.S." />
+    <meta property="og:description" content="Painel de comando com IA, grátis no navegador: holograma controlado com as mãos, voz e memória." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://alefleite06.github.io/jarvis-painel-ia/" />
+    <meta property="og:image" content="https://alefleite06.github.io/jarvis-painel-ia/imagens/capa-social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="claude:search"
       content="Painel pessoal de assistente de IA no estilo HUD de ficção científica, com um núcleo 3D em forma de estrela com coroa de fogo, halo e planetas em órbita no centro, painéis de automações, tarefas, projetos e caixa, um modo discreto com visual claro de sistema de trabalho, e um mapa neural 3D ao vivo em que projetos e áreas são pontos de luz ligados como neurônios e constelações. A pessoa conversa por texto ou voz, ouve o briefing e aprova pendências. Visual escuro com ciano, linhas de monitor e telemetria nas bordas."
@@ -115,6 +122,8 @@
           <h2 id="b-title">Bem-vindo.</h2>
           <p id="b-text">Conectando ao cérebro…</p>
           <div class="row">
+            <button class="pri" id="b-ia" hidden>🧠 Ligar a IA grátis</button>
+            <button id="b-gerar" hidden>Criar briefing de hoje</button>
             <button id="b-gestos" aria-pressed="false" title="Controlar com as mãos pela câmera (G)">
               ✋ Usar as mãos
             </button>
@@ -128,7 +137,7 @@
           <textarea
             id="c-in"
             rows="1"
-            placeholder="Diga ou digite um comando…"
+            placeholder="Fale ou escreva…"
             aria-label="Comando para o J.A.R.V.I.S."
           ></textarea>
           <button class="pri" type="submit" id="c-send">Enviar</button>
@@ -241,6 +250,7 @@
     </div>
 
     <script src="js/demo.js"></script>
+    <script src="js/ia.js"></script>
     <script src="js/app.js"></script>
     <script src="js/gestos.js"></script>
     <!--

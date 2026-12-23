@@ -3,10 +3,14 @@
 pip install playwright
 python3 testes/testar.py
 """
+import base64
 import functools
+import hashlib
 import http.server
+import json
 import pathlib
 import threading
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -60,6 +64,123 @@ def pular(pagina):
     pagina.wait_for_timeout(1500)
 
 
+def sse(*deltas):
+    linhas = [json.dumps({"choices": [{"delta": d}]}) for d in deltas]
+    return "".join(f"data: {linha}\n\n" for linha in linhas) + "data: [DONE]\n\n"
+
+
+def testar_ia(navegador):
+    """Imita os serviços de IA para conferir conversa, ferramentas, erros, entrada e cópia de segurança."""
+    p = abrir(navegador, URL)
+    pedidos = []
+    livre = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
+    chamada = {"id": "x1", "type": "function", "extra_content": {"google": {"thought_signature": "abc"}}}
+
+    def servico(rota):
+        pedido = rota.request
+        if pedido.method == "OPTIONS":
+            return rota.fulfill(status=204, headers=livre)
+        if pedido.headers.get("authorization") == "Bearer errada":
+            return rota.fulfill(status=400, headers=livre, json=[{"error": {"message": "API key not valid"}}])
+        if pedido.url.endswith("/models"):
+            return rota.fulfill(headers=livre, json={"data": [{"id": "models/gemini-3.8-flash"}, {"id": "models/gemini-embedding"}]})
+        corpo = json.loads(pedido.post_data)
+        pedidos.append(corpo)
+        fala = corpo["messages"][-1]
+        if fala["role"] == "tool":
+            return rota.fulfill(headers=livre, body=sse({"content": "Guardei "}, {"content": "a decisão."}))
+        if "estoura" in fala["content"]:
+            return rota.fulfill(status=429, headers=livre, json={"error": {"message": "quota"}})
+        if "[Pedido]" not in fala["content"]:  # é o briefing, não a conversa
+            resposta = {"titulo": "Bom dia", "texto": "Tudo certo.", "prioridades": ["Loja"], "alertas": []}
+            return rota.fulfill(headers=livre, body=sse({"content": "```json\n" + json.dumps(resposta) + "\n```"}))
+        args = json.dumps({"tipo": "decisao", "projeto": "geral", "texto": "Lançar em março"})
+        return rota.fulfill(
+            headers=livre,
+            body=sse(
+                {"tool_calls": [{**chamada, "function": {"name": "registrar", "arguments": args[:20]}}]},
+                {"tool_calls": [{"function": {"arguments": args[20:]}}]},
+            ),
+        )
+
+    p.context.route("https://generativelanguage.googleapis.com/**", servico)
+    p.evaluate("document.getElementById('s-close').click()")
+    p.fill("#cfg-p", "Loja")
+    p.evaluate("document.getElementById('cfg').requestSubmit()")
+    p.wait_for_timeout(800)
+
+    p.click("#b-ia")
+    p.fill("#ia-chave", "errada")
+    p.click("#ia-form button[type=submit]")
+    p.wait_for_function("document.getElementById('ia-msg').textContent.includes('não foi aceita')")
+    p.fill("#ia-chave", "certa")
+    p.click("#ia-form button[type=submit]")
+    p.wait_for_selector("#ia-modelo")
+    p.wait_for_timeout(300)
+    assert p.locator("#ia-modelo option").all_inner_texts() == ["gemini-3.8-flash"], "só modelos de conversa"
+    p.click("#s-close")
+
+    def perguntar(texto):
+        p.fill("#c-in", texto)
+        p.evaluate("document.getElementById('c-form').requestSubmit()")
+        p.wait_for_timeout(300)
+        p.wait_for_function("document.getElementById('c-send').textContent === 'Enviar'")
+        p.wait_for_timeout(1500)
+        return p.locator("#msgs .a").last.inner_text()
+
+    assert "Guardei a decisão." in perguntar("vou lançar em março")
+    guardado = p.evaluate("JSON.parse(localStorage.getItem('jarvis-local'))")
+    assert [d["texto"] for d in guardado["decisoes"].values()] == ["Lançar em março"], "a ferramenta deve gravar"
+    assert pedidos[0]["messages"][0]["role"] == "system"
+    assert pedidos[1]["messages"][-2]["tool_calls"][0]["extra_content"], "campos extras devem voltar ao serviço"
+    assert "limite grátis" in perguntar("estoura")
+
+    p.click("#b-gerar")
+    p.wait_for_function("document.getElementById('b-text').textContent === 'Tudo certo.'")
+    assert p.locator("#b-gerar").is_hidden(), "um briefing por dia basta"
+
+    p.evaluate("document.querySelector('[data-open=cfg]').click()")
+    with p.expect_download() as baixado:
+        p.click("#bk-baixar")
+    copia = pathlib.Path(baixado.value.path()).read_text(encoding="utf-8")
+    assert "Lançar em março" in copia and "certa" not in copia, "a cópia leva os dados e nunca a chave"
+
+    p.context.close()
+    p2 = abrir(navegador, URL)
+    p2.evaluate("document.querySelector('[data-open=cfg]').click()")
+    p2.set_input_files("#bk-arq", files=[{"name": "c.json", "mimeType": "application/json", "buffer": copia.encode()}])
+    p2.wait_for_function("document.getElementById('proj-list').textContent.includes('Loja')")
+
+    # Entrada com o OpenRouter: vai com o desafio e só aceita a volta que tem a mesma marca.
+    ida = {}
+    p2.context.route("https://openrouter.ai/auth?**", lambda r: (ida.update(url=r.request.url), r.fulfill(body="ok")))
+    trocas = []
+
+    def openrouter(rota):
+        if rota.request.method == "OPTIONS":
+            return rota.fulfill(status=204, headers=livre)
+        if rota.request.url.endswith("/auth/keys"):
+            trocas.append(json.loads(rota.request.post_data))
+            return rota.fulfill(headers=livre, json={"key": "sk-teste"})
+        return rota.fulfill(headers=livre, json={"data": [{"id": "openrouter/free"}, {"id": "pago/modelo"}]})
+
+    p2.context.route("https://openrouter.ai/api/**", openrouter)
+    p2.click("#b-ia")
+    p2.click("#ia-or")
+    p2.wait_for_url("https://openrouter.ai/auth**")
+    partes = parse_qs(urlparse(ida["url"]).query)
+    assert partes["code_challenge_method"] == ["S256"]
+    volta = partes["callback_url"][0]
+    p2.goto(volta + "&code=abc")
+    p2.wait_for_function("document.getElementById('b-ia').textContent.includes('OpenRouter')")
+    desafio = base64.urlsafe_b64encode(hashlib.sha256(trocas[0]["code_verifier"].encode()).digest()).decode().rstrip("=")
+    assert trocas[0]["code"] == "abc" and [desafio] == partes["code_challenge"]
+    assert "code=" not in p2.url, "o código não pode ficar no endereço"
+    p2.goto(URL + "?entrada=falsa&code=roubado")
+    p2.wait_for_timeout(800)
+    assert len(trocas) == 1, "volta que não começou aqui deve ser ignorada"
+
+
 with sync_playwright() as pw:
     navegador = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
 
@@ -82,6 +203,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#holo.on", timeout=30000)
     assert p.locator("#holo button").count() == 6, "o holograma deve mostrar seis camadas"
 
+    testar_ia(navegador)
     assert not erros, erros
     navegador.close()
 print("Tudo certo.")
