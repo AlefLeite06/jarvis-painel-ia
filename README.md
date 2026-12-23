@@ -10,7 +10,9 @@
 
 Conversa por voz · Mapa neural 3D · Seus projetos em uma tela · Sem instalar nada
 
-[Testar agora](#teste-em-1-minuto) · [Instalar no Claude](#instale-no-seu-claude) · [Contribuir](CONTRIBUTING.md)
+### [▶ Teste agora, sem baixar](https://alefleite06.github.io/jarvis-painel-ia/?demo)
+
+[Baixar](#teste-em-1-minuto) · [Instalar no Claude](#instale-no-seu-claude) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
@@ -53,6 +55,10 @@ Projetos espalhados em conversas, listas e abas viram bagunça. O J.A.R.V.I.S. j
 Os gestos são experimentais: se falharem com a sua câmera, conte em uma issue. O reconhecimento das mãos roda no seu aparelho. **A imagem da câmera não é enviada nem guardada**, e a tela mostra só o contorno da mão.
 
 ## Teste em 1 minuto
+
+**No navegador:** [abra a demonstração](https://alefleite06.github.io/jarvis-painel-ia/?demo) ou [comece com os seus projetos](https://alefleite06.github.io/jarvis-painel-ia/).
+
+**No seu computador:**
 
 1. Clique em **Code > Download ZIP** e extraia.
 2. Abra `index.html` no Chrome ou no Edge.
